@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --sky-blue: #4ba3e3;
+    --sky-deep: #2d7ec4;
+    --sky-light: #89cef7;
+    --cloud-white: #ffffff;
+    --wood-dark: #5c3415;
+    --wood-warm: #8b5426;
+    --wood-light: #c88a4b;
+    --wood-floor: #dba45e;
+    --sheriff-red: #d92b2b;
+    --checker-red: #c92a2a;
+    --sun-yellow: #ffd23f;
+    --toy-green: #38b000;
+    --cream-paper: #fffdf6;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f4f8fc;
+    color: #1e293b;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Reference 2: Andy's Room Sky Wall */
+.bg-andys-sky {
+  background: linear-gradient(180deg, #358ed4 0%, #52aae6 55%, #7ec7f5 100%);
+}
+
+/* Reference 1: Red & White Checkerboard Scrapbook */
+.bg-checkerboard {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, rgba(209, 43, 43, 0.88) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(209, 43, 43, 0.88) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(209, 43, 43, 0.88) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(209, 43, 43, 0.88) 75%);
+  background-size: 40px 40px;
+  background-position: 0 0, 0 20px, 20px -20px, -20px 0;
+}
+
+.bg-checkerboard-soft {
+  background-color: #fff9f5;
+  background-image:
+    linear-gradient(45deg, rgba(217, 43, 43, 0.16) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(217, 43, 43, 0.16) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(217, 43, 43, 0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(217, 43, 43, 0.16) 75%);
+  background-size: 36px 36px;
+  background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+}
+
+/* Reference 1: Yellow gingham accent */
+.bg-yellow-gingham {
+  background-color: #fff8d6;
+  background-image:
+    linear-gradient(90deg, rgba(255, 208, 43, 0.45) 50%, transparent 50%),
+    linear-gradient(rgba(255, 208, 43, 0.45) 50%, transparent 50%);
+  background-size: 24px 24px;
+}
+
+/* Reference 2: Warm Wood Floor & Baseboard */
+.bg-wood-floor {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(139, 84, 38, 0.14) 0px,
+      rgba(139, 84, 38, 0.14) 2px,
+      transparent 2px,
+      transparent 110px
+    ),
+    linear-gradient(180deg, #e5b26b 0%, #d39649 55%, #b87b33 100%);
+}
+
+/* Reference 1: Ornate Wooden Frame */
+.wood-frame-outer {
+  background: linear-gradient(145deg, #a66933 0%, #7c471c 45%, #5b3110 100%);
+  box-shadow:
+    0 18px 36px rgba(38, 20, 6, 0.35),
+    inset 0 2px 4px rgba(255, 224, 178, 0.45),
+    inset 0 -3px 6px rgba(40, 18, 4, 0.6);
+  border: 3px solid #4a260a;
+}
+
+.wood-frame-inner {
+  background: var(--cream-paper);
+  box-shadow:
+    inset 0 3px 8px rgba(74, 38, 10, 0.25),
+    0 0 0 3px #e3b261;
+}
+
+/* Reference 3: Sticker Cutout Treatment */
+.sticker-cutout {
+  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.24));
+}
+
+.paper-card {
+  background: linear-gradient(180deg, #fffef9 0%, #fdf6e7 100%);
+  border: 2.5px solid #f0dec0;
+  box-shadow: 0 12px 28px rgba(30, 41, 59, 0.16);
+}
+
+/* Toy Story Block Shadow Title */
+.toy-title-shadow {
+  text-shadow:
+    0 3px 0 #1e3a8a,
+    0 6px 14px rgba(15, 23, 42, 0.28);
+}
+
+.toy-red-shadow {
+  text-shadow:
+    0 3px 0 #8a1414,
+    0 6px 12px rgba(15, 23, 42, 0.24);
+}
+
+/* Tactile Toy Button */
+.toy-btn {
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+}
+.toy-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+}
+.toy-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+}
+
+/* Custom Cursor Hide Native on Fine Pointer when Active */
+@media (pointer: fine) and (hover: hover) {
+  body.toy-cursor-active,
+  body.toy-cursor-active * {
+    cursor: none !important;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Custom Scrollbar for Editor & Long Rankings */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.05);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(75, 163, 227, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(75, 163, 227, 0.7);
+}
