@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -11,8 +12,18 @@ import {
   Settings,
   Users,
 } from 'lucide-react';
-import type { AssetRecord, ProjectBackupBundle, WrappedProject } from './types/wrapped';
+
+import { useAuth } from './lib/AuthProvider';
+import { saveWrappedToCloud } from './lib/wrappedService';
+
+import type {
+  AssetRecord,
+  ProjectBackupBundle,
+  WrappedProject,
+} from './types/wrapped';
+
 import { createDefaultProject } from './data/defaultProject';
+
 import {
   clearAndRestoreAssets,
   loadAllAssetsFromDB,
@@ -20,27 +31,40 @@ import {
   saveAssetToDB,
   saveProjectToDB,
 } from './utils/db';
+
 import { CustomCursor } from './components/toy/CustomCursor';
 import { SheriffStarBadge } from './components/toy/ToyDecorations';
+
 import { OverviewSettingsTab } from './components/editor/OverviewSettingsTab';
 import { ProfilesManagerTab } from './components/editor/ProfilesManagerTab';
 import { CategoriesManagerTab } from './components/editor/CategoriesManagerTab';
 import { ThemeAssetsTab } from './components/editor/ThemeAssetsTab';
 import { PreviewExportTab } from './components/editor/PreviewExportTab';
-import { PresentationMode, buildSlidesList } from './components/presentation/PresentationMode';
+
+import {
+  PresentationMode,
+  buildSlidesList,
+} from './components/presentation/PresentationMode';
 
 type EditorTab = 'overview' | 'profiles' | 'categories' | 'theme' | 'preview';
 
 export function App() {
+  const { user, loading: authLoading } = useAuth();
+
   const [project, setProject] = useState<WrappedProject | null>(null);
   const [assets, setAssets] = useState<Record<string, AssetRecord>>({});
   const [loading, setLoading] = useState(true);
+
   const [mode, setMode] = useState<'editor' | 'presentation'>('editor');
   const [activeTab, setActiveTab] = useState<EditorTab>('overview');
+
   const [presentationStartIdx, setPresentationStartIdx] = useState(0);
   const [previewTargetCatId, setPreviewTargetCatId] = useState<string | null>(null);
 
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
+  const [saveStatus, setSaveStatus] = useState<
+    'saved' | 'saving' | 'unsaved'
+  >('saved');
+
   const [undoSnapshot, setUndoSnapshot] = useState<{
     project: WrappedProject;
     label: string;
@@ -50,14 +74,19 @@ export function App() {
 
   // Initial load from IndexedDB
   useEffect(() => {
+    if (authLoading) return;
+
     let mounted = true;
+
     (async () => {
       try {
         const [savedProj, savedAssets] = await Promise.all([
           loadProjectFromDB(),
           loadAllAssetsFromDB(),
         ]);
+
         if (!mounted) return;
+
         if (savedProj) {
           setProject(savedProj);
         } else {
@@ -65,19 +94,25 @@ export function App() {
           setProject(def);
           await saveProjectToDB(def);
         }
+
         setAssets(savedAssets);
-      } catch {
+      } catch (error) {
+        console.error('Gagal memuat project lokal:', error);
+
         if (mounted) {
           setProject(createDefaultProject());
         }
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     })();
+
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [authLoading]);
 
   // Warn before leaving if unsaved changes remain
   useEffect(() => {
@@ -87,79 +122,164 @@ export function App() {
         e.returnValue = '';
       }
     };
+
     window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
   }, [saveStatus]);
 
-  const persistProject = useCallback(async (proj: WrappedProject) => {
-    setSaveStatus('saving');
-    try {
-      await saveProjectToDB(proj);
-      setSaveStatus('saved');
-    } catch {
-      setSaveStatus('unsaved');
-    }
-  }, []);
+  // Save project locally and synchronize with Supabase
+  const persistProject = useCallback(
+    async (proj: WrappedProject) => {
+      setSaveStatus('saving');
 
+      try {
+        // 1. Save project to local IndexedDB
+        await saveProjectToDB(proj);
+
+        // 2. Synchronize project to Supabase
+        if (user?.id) {
+          const allAssets = await loadAllAssetsFromDB();
+
+          await saveWrappedToCloud(
+            proj,
+            allAssets,
+            user.id,
+          );
+        } else {
+          throw new Error(
+            'User belum memiliki session Supabase. Silakan refresh aplikasi.',
+          );
+        }
+
+        console.log('Wrapped berhasil disimpan ke cloud.');
+
+        setSaveStatus('saved');
+      } catch (error: any) {
+        console.error('GAGAL MENYIMPAN WRAPPED:', {
+          message: error?.message,
+          code: error?.code,
+          details: error?.details,
+          hint: error?.hint,
+          status: error?.status,
+          fullError: error,
+        });
+
+        setSaveStatus('unsaved');
+      }
+    },
+    [user?.id],
+  );
+
+  // Handle project changes and autosave
   const handleProjectChange = useCallback(
-    (updater: (prev: WrappedProject) => WrappedProject, undoLabel?: string) => {
+    (
+      updater: (prev: WrappedProject) => WrappedProject,
+      undoLabel?: string,
+    ) => {
       setProject((prev) => {
         if (!prev) return prev;
+
         if (undoLabel) {
-          setUndoSnapshot({ project: prev, label: undoLabel });
+          setUndoSnapshot({
+            project: prev,
+            label: undoLabel,
+          });
         }
+
         const next = {
           ...updater(prev),
           updatedAt: new Date().toISOString(),
         };
+
         setSaveStatus('unsaved');
-        if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
+
+        if (autosaveTimer.current) {
+          window.clearTimeout(autosaveTimer.current);
+        }
+
         autosaveTimer.current = window.setTimeout(() => {
           persistProject(next);
         }, 750);
+
         return next;
       });
     },
     [persistProject],
   );
 
+  // Save uploaded assets locally
   const handleSaveAsset = useCallback(async (asset: AssetRecord) => {
     await saveAssetToDB(asset);
-    setAssets((prev) => ({ ...prev, [asset.id]: asset }));
+
+    setAssets((prev) => ({
+      ...prev,
+      [asset.id]: asset,
+    }));
   }, []);
 
+  // Undo project changes
   const handleUndo = () => {
     if (!undoSnapshot) return;
+
     const restored = undoSnapshot.project;
+
     setProject(restored);
     setUndoSnapshot(null);
+
     persistProject(restored);
   };
 
+  // Restore backup
   const handleRestoreBackup = async (bundle: ProjectBackupBundle) => {
-    await clearAndRestoreAssets(bundle.assets);
-    const assetMap: Record<string, AssetRecord> = {};
-    for (const a of bundle.assets) {
-      assetMap[a.id] = a;
+    try {
+      await clearAndRestoreAssets(bundle.assets);
+
+      const assetMap: Record<string, AssetRecord> = {};
+
+      for (const asset of bundle.assets) {
+        assetMap[asset.id] = asset;
+      }
+
+      setAssets(assetMap);
+      setProject(bundle.project);
+
+      await persistProject(bundle.project);
+    } catch (error: any) {
+      console.error('GAGAL RESTORE BACKUP:', {
+        message: error?.message,
+        code: error?.code,
+        details: error?.details,
+        hint: error?.hint,
+        fullError: error,
+      });
+
+      setSaveStatus('unsaved');
     }
-    setAssets(assetMap);
-    setProject(bundle.project);
-    await saveProjectToDB(bundle.project);
-    setSaveStatus('saved');
   };
 
+  // Start presentation
   const startPresentation = (slideIndex = 0) => {
     setPresentationStartIdx(slideIndex);
     setMode('presentation');
   };
 
+  // Preview selected category
   const handlePreviewCategory = (categoryId: string) => {
     if (!project) return;
+
     const slides = buildSlidesList(project);
+
     const idx = slides.findIndex(
-      (s) => s.kind === 'category' && s.category.id === categoryId,
+      (slide) =>
+        slide.kind === 'category' &&
+        slide.category.id === categoryId,
     );
+
     setPreviewTargetCatId(categoryId);
+
     if (idx >= 0) {
       setActiveTab('preview');
     } else {
@@ -167,25 +287,62 @@ export function App() {
     }
   };
 
+  // Loading screen
   if (loading || !project) {
     return (
       <div className="min-h-screen bg-andys-sky flex flex-col items-center justify-center p-6 text-white">
-        <SheriffStarBadge size={56} className="animate-spin mb-3" />
-        <p className="font-display font-bold text-xl">Membuka Kotak Mainan Internity Wrapped...</p>
+        <SheriffStarBadge
+          size={56}
+          className="animate-spin mb-3"
+        />
+
+        <p className="font-display font-bold text-xl">
+          Membuka Kotak Mainan Internity Wrapped...
+        </p>
       </div>
     );
   }
 
-  const navTabs: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'Proyek', icon: <Settings className="w-4 h-4" /> },
-    { id: 'profiles', label: 'BPMates', icon: <Users className="w-4 h-4" /> },
-    { id: 'categories', label: 'Kategori', icon: <FolderKanban className="w-4 h-4" /> },
-    { id: 'theme', label: 'Tema & Efek', icon: <Palette className="w-4 h-4" /> },
-    { id: 'preview', label: 'Pratinjau & Ekspor', icon: <Download className="w-4 h-4" /> },
-  ];
+  const navTabs: {
+    id: EditorTab;
+    label: string;
+    icon: React.ReactNode;
+  }[] = [
+      {
+        id: 'overview',
+        label: 'Proyek',
+        icon: <Settings className="w-4 h-4" />,
+      },
+      {
+        id: 'profiles',
+        label: 'BPMates',
+        icon: <Users className="w-4 h-4" />,
+      },
+      {
+        id: 'categories',
+        label: 'Kategori',
+        icon: <FolderKanban className="w-4 h-4" />,
+      },
+      {
+        id: 'theme',
+        label: 'Tema & Efek',
+        icon: <Palette className="w-4 h-4" />,
+      },
+      {
+        id: 'preview',
+        label: 'Pratinjau & Ekspor',
+        icon: <Download className="w-4 h-4" />,
+      },
+    ];
 
   return (
-    <div className={project.themeSettings.reduceMotion ? 'reduce-motion' : ''}>
+    <div
+      className={
+        project.themeSettings.reduceMotion
+          ? 'reduce-motion'
+          : ''
+      }
+    >
       <CustomCursor
         enabled={project.themeSettings.showCustomCursor}
         sparkleTrail={project.themeSettings.showSparkleTrail}
@@ -223,11 +380,19 @@ export function App() {
           <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <SheriffStarBadge size={32} className="shrink-0" />
+                <SheriffStarBadge
+                  size={32}
+                  className="shrink-0"
+                />
+
                 <div className="min-w-0">
                   <h1 className="font-display font-bold text-base sm:text-lg text-slate-900 truncate">
-                    {project.title} <span className="text-sky-600">Editor</span>
+                    {project.title}{' '}
+                    <span className="text-sky-600">
+                      Editor
+                    </span>
                   </h1>
+
                   <p className="text-[11px] text-slate-500 truncate">
                     {project.organizationName} • {project.internshipPeriod}
                   </p>
@@ -235,7 +400,7 @@ export function App() {
               </div>
 
               <div className="flex items-center gap-2">
-                {/* Save Status Pill */}
+                {/* Save Status Button */}
                 <button
                   type="button"
                   onClick={() => persistProject(project)}
@@ -245,17 +410,23 @@ export function App() {
                   {saveStatus === 'saving' ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600" />
-                      <span className="hidden sm:inline">Menyimpan...</span>
+                      <span className="hidden sm:inline">
+                        Menyimpan...
+                      </span>
                     </>
                   ) : saveStatus === 'saved' ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="hidden sm:inline">Tersimpan</span>
+                      <span className="hidden sm:inline">
+                        Tersimpan
+                      </span>
                     </>
                   ) : (
                     <>
                       <Save className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden sm:inline">Simpan</span>
+                      <span className="hidden sm:inline">
+                        Simpan
+                      </span>
                     </>
                   )}
                 </button>
@@ -275,16 +446,16 @@ export function App() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto border-t border-slate-100 py-1.5">
               {navTabs.map((tab) => {
                 const active = activeTab === tab.id;
+
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                      active
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition ${active
                         ? 'bg-sky-600 text-white shadow-sm'
                         : 'text-slate-600 hover:bg-slate-100'
-                    }`}
+                      }`}
                   >
                     {tab.icon}
                     <span>{tab.label}</span>
@@ -299,14 +470,17 @@ export function App() {
             <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-4">
               <div className="bg-slate-900 text-white rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs shadow-lg">
                 <span>{undoSnapshot.label}</span>
+
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleUndo}
                     className="inline-flex items-center gap-1 bg-[#FFD23F] text-slate-900 font-bold px-3 py-1 rounded-lg"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Urungkan
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Urungkan
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setUndoSnapshot(null)}
@@ -329,6 +503,7 @@ export function App() {
                 onSaveAsset={handleSaveAsset}
               />
             )}
+
             {activeTab === 'profiles' && (
               <ProfilesManagerTab
                 project={project}
@@ -337,6 +512,7 @@ export function App() {
                 onSaveAsset={handleSaveAsset}
               />
             )}
+
             {activeTab === 'categories' && (
               <CategoriesManagerTab
                 project={project}
@@ -346,9 +522,14 @@ export function App() {
                 onPreviewCategory={handlePreviewCategory}
               />
             )}
+
             {activeTab === 'theme' && (
-              <ThemeAssetsTab project={project} onChange={handleProjectChange} />
+              <ThemeAssetsTab
+                project={project}
+                onChange={handleProjectChange}
+              />
             )}
+
             {activeTab === 'preview' && (
               <PreviewExportTab
                 project={project}

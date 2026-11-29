@@ -1,10 +1,12 @@
+
+import { generateId } from '../utils/imageUtils';
 import type { WrappedProject } from '../types/wrapped';
 
 export function createDefaultProject(): WrappedProject {
   const now = new Date().toISOString();
 
   return {
-    id: 'bpm-ffui-internity-2026',
+    id: generateId('wrapped'),
     title: 'Internity Wrapped',
     subtitle: 'Kilas Balik Magang BPM FF UI',
     internshipPeriod: 'Periode 2025 / 2026',
