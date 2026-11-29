@@ -120,6 +120,30 @@ export const CategoriesManagerTab: React.FC<CategoriesManagerTabProps> = ({
     updateCategories(sortedCategories.map((c) => (c.id === selected.id ? { ...c, ...patch } : c)));
   };
 
+  const updateDisplayLimit = (nextLimit: number) => {
+    if (!selected) return;
+    const limit = Math.max(1, Math.min(50, Math.floor(nextLimit) || 1));
+    const sorted = [...selected.entries].sort((a, b) => a.sortOrder - b.sortOrder);
+
+    if (sorted.length < limit) {
+      const additions: CategoryEntry[] = Array.from(
+        { length: limit - sorted.length },
+        (_, i) => ({
+          id: generateId('ent'),
+          customTitle: '',
+          caption: '',
+          description: '',
+          sortOrder: sorted.length + i,
+        }),
+      );
+      updateSelected({ displayLimit: limit, entries: [...sorted, ...additions] });
+      return;
+    }
+
+    // Preserve existing entries when decreasing displayLimit
+    updateSelected({ displayLimit: limit });
+  };
+
   const addProfileEntry = (profileId: string) => {
     if (!selected || !profileId) return;
     const nextEntries: CategoryEntry[] = [
@@ -425,7 +449,7 @@ export const CategoriesManagerTab: React.FC<CategoriesManagerTabProps> = ({
                     <button
                       key={n}
                       type="button"
-                      onClick={() => updateSelected({ displayLimit: n })}
+                      onClick={() => updateDisplayLimit(n)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
                         selected.displayLimit === n
                           ? 'bg-[#D92B2B] text-white border-[#D92B2B]'
@@ -440,9 +464,7 @@ export const CategoriesManagerTab: React.FC<CategoriesManagerTabProps> = ({
                     min={1}
                     max={50}
                     value={selected.displayLimit}
-                    onChange={(e) =>
-                      updateSelected({ displayLimit: Math.max(1, Number(e.target.value) || 1) })
-                    }
+                    onChange={(e) => updateDisplayLimit(Number(e.target.value))}
                     className="w-20 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold"
                     aria-label="Jumlah hasil kustom"
                   />
@@ -525,22 +547,30 @@ export const CategoriesManagerTab: React.FC<CategoriesManagerTabProps> = ({
                       ? project.profiles.find((p) => p.id === entry.profileId)
                       : undefined;
                     const entryAssetId = entry.customImageAssetId || profile?.photoAssetId;
+                    const isOutsideLimit = idx >= selected.displayLimit;
                     return (
                       <div
                         key={entry.id}
-                        className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3"
+                        className={`rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3 ${
+                          isOutsideLimit ? 'opacity-70' : ''
+                        }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className="w-7 h-7 rounded-lg bg-[#FFD23F] text-slate-900 font-display font-bold text-xs flex items-center justify-center">
                               #{idx + 1}
                             </span>
                             <span className="font-bold text-sm text-slate-900">
-                              {profile ? profile.fullName : entry.customTitle || 'Item Kustom'}
+                              {profile ? profile.fullName : entry.customTitle || `Slot Peringkat #${idx + 1}`}
                             </span>
                             {profile?.division && (
                               <span className="text-[11px] bg-sky-100 text-sky-800 font-semibold px-2 py-0.5 rounded-full">
                                 {profile.division}
+                              </span>
+                            )}
+                            {isOutsideLimit && (
+                              <span className="text-[10px] bg-slate-200 text-slate-600 font-semibold px-2 py-0.5 rounded-full">
+                                Tersimpan (di luar Top {selected.displayLimit})
                               </span>
                             )}
                           </div>

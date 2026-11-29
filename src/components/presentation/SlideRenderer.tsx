@@ -43,10 +43,11 @@ function resolveCategoryEntries(
   profiles: BPMateProfile[],
   assets: Record<string, AssetRecord>,
 ): ResolvedEntry[] {
+  const targetLimit = Math.max(1, category.displayLimit);
   const sorted = [...category.entries].sort((a, b) => a.sortOrder - b.sortOrder);
-  const limited = sorted.slice(0, Math.max(1, category.displayLimit));
+  const limited = sorted.slice(0, targetLimit);
 
-  return limited.map((entry, idx) => {
+  const resolved: ResolvedEntry[] = limited.map((entry, idx) => {
     const profile = entry.profileId
       ? profiles.find((p) => p.id === entry.profileId)
       : undefined;
@@ -71,6 +72,27 @@ function resolveCategoryEntries(
       rankLabel: entry.rankLabel?.trim() || `#${idx + 1}`,
     };
   });
+
+  const isMultiItemTemplate =
+    category.template !== 'hero_winner' &&
+    category.template !== 'memory_card' &&
+    category.template !== 'big_number';
+
+  if (isMultiItemTemplate && resolved.length > 0 && resolved.length < targetLimit) {
+    for (let idx = resolved.length; idx < targetLimit; idx++) {
+      resolved.push({
+        entry: {
+          id: `placeholder_${category.id}_${idx}`,
+          sortOrder: idx,
+        },
+        title: `Nominasi #${idx + 1}`,
+        rankNumber: idx + 1,
+        rankLabel: `#${idx + 1}`,
+      });
+    }
+  }
+
+  return resolved;
 }
 
 const EntryPhoto: React.FC<{
@@ -387,7 +409,7 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
         <span className="font-display font-bold text-xs uppercase tracking-wider text-slate-700">
           {category.displayLimit === 1
             ? 'Spotlight Winner'
-            : `Top ${Math.min(category.displayLimit, items.length || category.displayLimit)}`}
+            : `Top ${category.displayLimit}`}
         </span>
       </div>
       <h2
@@ -606,34 +628,51 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
   // TEMPLATE D: STICKER BOARD
   if (category.template === 'sticker_board') {
     const tilts = ['-rotate-3', 'rotate-2', '-rotate-2', 'rotate-3', '-rotate-1', 'rotate-1'];
+    const stickerWidthClass =
+      items.length <= 3
+        ? isLandscape
+          ? 'w-48'
+          : 'w-32 sm:w-36'
+        : items.length <= 8
+        ? isLandscape
+          ? 'w-40'
+          : 'w-28 sm:w-32'
+        : items.length <= 14
+        ? isLandscape
+          ? 'w-32'
+          : 'w-24 sm:w-28'
+        : isLandscape
+        ? 'w-24 lg:w-28'
+        : 'w-20 sm:w-24';
+
     return (
       <div className="relative w-full h-full overflow-hidden flex flex-col justify-between p-5 sm:p-8 md:p-10 select-none">
         {renderBackground()}
         {renderTopBrand()}
 
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-4 sm:gap-6 max-w-6xl mx-auto w-full">
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-4 sm:gap-5 max-w-6xl mx-auto w-full min-h-0">
           {renderCategoryHeader('center')}
 
           <div
             className={`w-full flex flex-wrap items-center justify-center ${
-              isLandscape ? 'gap-4 lg:gap-6' : 'gap-3'
-            }`}
+              items.length > 8
+                ? isLandscape
+                  ? 'gap-2.5 lg:gap-3.5'
+                  : 'gap-2'
+                : isLandscape
+                ? 'gap-4 lg:gap-6'
+                : 'gap-3'
+            } ${!isExport ? 'max-h-[68vh] overflow-y-auto py-1' : ''}`}
           >
             {items.map((item, idx) => (
               <motion.div
                 key={item.entry.id}
-                {...anim(0.1 + idx * 0.08)}
-                className={`bg-white p-2 sm:p-2.5 rounded-2xl shadow-xl border-4 border-white sticker-cutout flex flex-col items-center text-center ${
+                {...anim(0.08 + Math.min(idx, 12) * 0.05)}
+                className={`bg-white ${
+                  items.length > 8 ? 'p-1.5 sm:p-2' : 'p-2 sm:p-2.5'
+                } rounded-2xl shadow-xl border-4 border-white sticker-cutout flex flex-col items-center text-center ${
                   tilts[idx % tilts.length]
-                } ${
-                  items.length <= 3
-                    ? isLandscape
-                      ? 'w-48'
-                      : 'w-32 sm:w-36'
-                    : isLandscape
-                    ? 'w-40'
-                    : 'w-28 sm:w-32'
-                }`}
+                } ${stickerWidthClass}`}
               >
                 <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-100">
                   <EntryPhoto
@@ -668,30 +707,39 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
 
   // TEMPLATE E: TEAM SPOTLIGHT
   if (category.template === 'team_spotlight') {
+    const compactTeam = items.length > 4;
     return (
       <div className="relative w-full h-full overflow-hidden flex flex-col justify-between p-5 sm:p-8 md:p-10 select-none">
         {renderBackground()}
         {renderTopBrand()}
 
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-4 sm:gap-6 max-w-6xl mx-auto w-full">
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-4 sm:gap-5 max-w-6xl mx-auto w-full min-h-0">
           {renderCategoryHeader('center')}
 
           <div
-            className={`w-full grid gap-4 ${
+            className={`w-full grid ${
+              compactTeam ? 'gap-2.5 sm:gap-3' : 'gap-4'
+            } ${
               isLandscape
                 ? items.length === 1
                   ? 'grid-cols-1 max-w-2xl'
+                  : items.length > 6
+                  ? 'grid-cols-3'
                   : 'grid-cols-2'
+                : items.length > 4
+                ? 'grid-cols-2 max-w-lg'
                 : 'grid-cols-1 max-w-md'
-            }`}
+            } ${!isExport ? 'max-h-[68vh] overflow-y-auto pr-1' : ''}`}
           >
             {items.map((item, idx) => (
               <motion.div
                 key={item.entry.id}
-                {...anim(0.12 + idx * 0.1)}
-                className="paper-card rounded-3xl p-4 sm:p-6 flex items-center gap-4"
+                {...anim(0.1 + Math.min(idx, 10) * 0.06)}
+                className={`paper-card rounded-3xl ${
+                  compactTeam ? 'p-3 sm:p-3.5 gap-3' : 'p-4 sm:p-6 gap-4'
+                } flex items-center`}
               >
-                <div className="shrink-0 w-20 h-20 sm:w-24 sm:h-24">
+                <div className={`shrink-0 ${compactTeam ? 'w-14 h-14 sm:w-16 sm:h-16' : 'w-20 h-20 sm:w-24 sm:h-24'}`}>
                   <EntryPhoto
                     item={item}
                     accentColor={category.accentColor}
@@ -733,6 +781,8 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
   const topOne = items[0];
   const restItems = items.slice(1);
   const denseList = items.length > 5;
+  const ultraDense = items.length >= 11;
+  const megaDense = items.length >= 16;
 
   return (
     <div className="relative w-full h-full overflow-hidden flex flex-col justify-between p-5 sm:p-8 md:p-10 select-none">
@@ -740,16 +790,20 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
       {renderTopBrand()}
 
       <div
-        className={`relative z-10 flex-1 flex ${
+        className={`relative z-10 flex-1 flex min-h-0 ${
           isLandscape
-            ? 'flex-row items-center justify-center gap-8 max-w-6xl mx-auto w-full'
-            : 'flex-col items-center justify-center gap-3.5 w-full max-w-md mx-auto'
+            ? `flex-row items-center justify-center ${megaDense ? 'gap-6' : 'gap-8'} max-w-6xl mx-auto w-full`
+            : `flex-col items-center justify-center gap-3 w-full ${
+                items.length >= 9 ? 'max-w-lg' : 'max-w-md'
+              } mx-auto`
         }`}
       >
         {/* Left / Top: Category Header + #1 Winner Frame */}
         <div
           className={`flex flex-col ${
-            isLandscape ? 'w-[42%] items-start text-left gap-4' : 'w-full items-center text-center gap-2.5'
+            isLandscape
+              ? `${megaDense ? 'w-[34%]' : 'w-[42%]'} items-start text-left gap-4`
+              : 'w-full items-center text-center gap-2.5'
           }`}
         >
           {renderCategoryHeader(isLandscape ? 'left' : 'center')}
@@ -790,37 +844,71 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
         {restItems.length > 0 && (
           <div
             className={`${
-              isLandscape ? 'flex-1 max-h-[68vh] overflow-y-auto pr-1' : 'w-full max-h-[42vh] overflow-y-auto'
+              isLandscape ? 'flex-1' : 'w-full'
+            } ${
+              isExport
+                ? ''
+                : isLandscape
+                ? 'max-h-[68vh] overflow-y-auto pr-1'
+                : 'max-h-[50vh] overflow-y-auto pr-1'
             }`}
           >
             <div
-              className={`grid gap-2.5 ${
-                denseList && isLandscape ? 'grid-cols-2' : 'grid-cols-1'
+              className={`grid ${
+                ultraDense ? 'gap-1.5 sm:gap-2' : 'gap-2.5'
+              } ${
+                isLandscape
+                  ? megaDense
+                    ? 'grid-cols-3'
+                    : denseList
+                    ? 'grid-cols-2'
+                    : 'grid-cols-1'
+                  : items.length >= 9
+                  ? 'grid-cols-2'
+                  : 'grid-cols-1'
               }`}
             >
               {restItems.map((item, idx) => (
                 <motion.div
                   key={item.entry.id}
-                  {...anim(0.2 + idx * 0.07)}
-                  className="paper-card rounded-2xl p-2.5 sm:p-3 flex items-center gap-3"
+                  {...anim(0.18 + Math.min(idx, 12) * 0.04)}
+                  className={`paper-card rounded-2xl flex items-center ${
+                    ultraDense ? 'p-1.5 sm:p-2 gap-2' : 'p-2.5 sm:p-3 gap-3'
+                  }`}
                 >
                   {category.showRanks && (
-                    <div className="w-8 h-8 shrink-0 rounded-xl bg-[#FFD23F] text-slate-900 font-display font-bold text-sm flex items-center justify-center shadow-sm">
+                    <div
+                      className={`shrink-0 bg-[#FFD23F] text-slate-900 font-display font-bold flex items-center justify-center shadow-sm ${
+                        ultraDense
+                          ? 'w-7 h-7 rounded-lg text-xs'
+                          : 'w-8 h-8 rounded-xl text-sm'
+                      }`}
+                    >
                       {item.rankLabel}
                     </div>
                   )}
                   <EntryPhoto
                     item={item}
                     accentColor={category.accentColor}
-                    className="w-11 h-11 shrink-0 text-sm"
-                    rounded="rounded-xl"
+                    className={`shrink-0 ${
+                      ultraDense ? 'w-8 h-8 sm:w-9 sm:h-9 text-xs' : 'w-11 h-11 text-sm'
+                    }`}
+                    rounded={ultraDense ? 'rounded-lg' : 'rounded-xl'}
                   />
                   <div className="min-w-0 flex-1 text-left">
-                    <div className="font-display font-bold text-sm sm:text-base text-slate-900 truncate">
+                    <div
+                      className={`font-display font-bold text-slate-900 truncate ${
+                        ultraDense ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
+                      }`}
+                    >
                       {item.title}
                     </div>
                     {item.subtitle && (
-                      <div className="text-[11px] font-semibold text-slate-500 truncate">
+                      <div
+                        className={`font-semibold text-slate-500 truncate ${
+                          ultraDense ? 'text-[10px]' : 'text-[11px]'
+                        }`}
+                      >
                         {item.subtitle}
                       </div>
                     )}
