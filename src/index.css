@@ -15,6 +15,27 @@
     --sun-yellow: #ffd23f;
     --toy-green: #38b000;
     --cream-paper: #fffdf6;
+
+    /* Internity Wrapped Design Tokens (Visual Brief) */
+    --iw-night: #17264f;
+    --iw-deep-blue: #243d78;
+    --iw-sky: #78bceb;
+    --iw-sunset: #f28c62;
+    --iw-amber: #f6b45f;
+    --iw-cream: #fff2dc;
+    --iw-paper: #f8e7cd;
+    --iw-wood: #9a6045;
+    --iw-toy-green: #239b68;
+    --iw-pink: #efa6a3;
+
+    /* Elevation, Radius & Motion Tokens */
+    --iw-radius-card: 1.5rem;
+    --iw-radius-bezel: 2rem;
+    --iw-shadow-card: 0 14px 32px rgba(23, 38, 79, 0.16), 0 3px 0 rgba(154, 96, 69, 0.22);
+    --iw-shadow-toy: 0 18px 40px rgba(23, 38, 79, 0.28), 0 6px 0 #166a46;
+    --iw-shadow-cinema: 0 0 60px rgba(120, 188, 235, 0.35), 0 24px 48px rgba(8, 15, 36, 0.72);
+    --iw-ease-toy: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --iw-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   body {
@@ -174,4 +195,130 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(75, 163, 227, 0.7);
+}
+
+/* ==========================================================================
+   Phase 1: Warm Golden-Hour Toy Room, Toy Tablet & Cinema Reveal Surfaces
+   ========================================================================== */
+
+/* Moodboard 1: Warm Golden-Hour Toy-Room Wall */
+.bg-toy-room-wall {
+  background:
+    radial-gradient(ellipse 75% 60% at 52% 24%, rgba(246, 180, 95, 0.32) 0%, rgba(242, 140, 98, 0.12) 45%, transparent 72%),
+    linear-gradient(180deg, #4b8ec7 0%, #6baee0 48%, #9ad0f2 100%);
+}
+
+/* Moodboard 1 & 2: Sunset Sky Inside Bedroom Window */
+.bg-toy-sunset-sky {
+  background:
+    radial-gradient(circle at 68% 72%, #fff2dc 0%, #f6b45f 22%, rgba(242, 140, 98, 0.85) 48%, transparent 75%),
+    linear-gradient(180deg, #243d78 0%, #5b89c4 28%, #f28c62 66%, #f6b45f 100%);
+}
+
+/* Moodboard 3: Dramatic Dark-Room Cinema Reveal */
+.bg-toy-cinema {
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 46%, rgba(120, 188, 235, 0.24) 0%, rgba(36, 61, 120, 0.45) 45%, transparent 78%),
+    linear-gradient(180deg, #0b142e 0%, #17264f 52%, #0e1836 100%);
+}
+
+/* Warm Cream Creative Studio Backdrop (Editor) */
+.bg-toy-studio {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(246, 180, 95, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(120, 188, 235, 0.16) 0%, transparent 40%),
+    linear-gradient(180deg, #fff8ec 0%, #fdf2df 100%);
+}
+
+/* Moodboard 1 & 2: Rich Wooden Floorboards with Golden-Hour Sheen */
+.bg-wood-plank-rich {
+  background:
+    radial-gradient(ellipse 60% 90% at 50% 0%, rgba(246, 180, 95, 0.34) 0%, transparent 70%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(92, 52, 21, 0.24) 0px,
+      rgba(92, 52, 21, 0.24) 2px,
+      transparent 2px,
+      transparent 108px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 242, 220, 0.08) 0px,
+      rgba(255, 242, 220, 0.08) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    linear-gradient(180deg, #c98652 0%, #9a6045 55%, #75442e 100%);
+}
+
+/* Moodboard 1: Cozy Woven Bedroom Rug */
+.bg-toy-rug {
+  background-color: #f8e7cd;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(242, 140, 98, 0.14) 0px,
+      rgba(242, 140, 98, 0.14) 6px,
+      transparent 6px,
+      transparent 14px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(35, 155, 104, 0.08) 0px,
+      rgba(35, 155, 104, 0.08) 6px,
+      transparent 6px,
+      transparent 14px
+    );
+  box-shadow: inset 0 2px 6px rgba(154, 96, 69, 0.2), 0 6px 14px rgba(23, 38, 79, 0.18);
+}
+
+/* Golden-Hour Window Sunbeam */
+.toy-sunbeam {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 242, 220, 0.42) 0%,
+    rgba(246, 180, 95, 0.24) 38%,
+    rgba(242, 140, 98, 0.08) 72%,
+    transparent 100%
+  );
+}
+
+/* Moodboard 2 & 3: Tactile Molded Green Toy-Tablet Bezel */
+.toy-bezel-green {
+  background: linear-gradient(165deg, #32b87e 0%, #239b68 55%, #17724b 100%);
+  border: 3px solid #135a3b;
+  box-shadow:
+    var(--iw-shadow-toy),
+    inset 0 3px 5px rgba(255, 255, 255, 0.35),
+    inset 0 -4px 8px rgba(13, 62, 41, 0.45);
+}
+
+/* Moodboard 3: Cyan-Blue Screen Glow */
+.toy-screen-glow {
+  box-shadow:
+    var(--iw-shadow-cinema),
+    inset 0 0 24px rgba(120, 188, 235, 0.35);
+}
+
+/* Scrapbook Paper Label & Wooden Plaque */
+.toy-paper-label {
+  background: linear-gradient(180deg, #fff2dc 0%, #f8e7cd 100%);
+  border: 2px solid #e4c79d;
+  box-shadow: 0 8px 18px rgba(23, 38, 79, 0.14), 0 2px 0 #d5b281;
+}
+
+.toy-wood-plaque {
+  background: linear-gradient(180deg, #b27456 0%, #9a6045 55%, #7a4832 100%);
+  border: 2.5px solid #593221;
+  box-shadow:
+    0 10px 22px rgba(23, 38, 79, 0.28),
+    inset 0 2px 3px rgba(255, 242, 220, 0.35),
+    inset 0 -3px 5px rgba(45, 22, 12, 0.5);
+}
+
+/* Subtle Tactile Polka-Dot Curtain Pattern (Moodboard 2) */
+.bg-toy-curtain {
+  background-color: #93c948;
+  background-image: radial-gradient(rgba(255, 242, 220, 0.48) 22%, transparent 24%);
+  background-size: 18px 18px;
 }

@@ -193,12 +193,12 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
   return (
     <div
       ref={stageRef}
-      className="fixed inset-0 z-50 bg-slate-950 flex flex-col overflow-hidden"
+      className="fixed inset-0 z-50 bg-[#0B142E] flex flex-col overflow-hidden"
       role="region"
       aria-label="Presentasi Internity Wrapped"
     >
       {/* Top Story Progress Bar */}
-      <div className="absolute top-0 inset-x-0 z-30 px-3 sm:px-6 pt-3 pb-2 bg-gradient-to-b from-black/40 to-transparent pointer-events-auto">
+      <div className="absolute top-0 inset-x-0 z-30 px-3 sm:px-6 pt-3 pb-2 bg-gradient-to-b from-[#0B142E]/55 to-transparent pointer-events-auto">
         <div className="flex items-center gap-1.5 max-w-6xl mx-auto">
           {slides.map((s, idx) => (
             <button
@@ -209,14 +209,14 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                 playToySound('pop', project.themeSettings.soundEnabled);
               }}
               aria-label={`Lompat ke slide ${idx + 1}: ${slideLabel(s)}`}
-              className="flex-1 h-1.5 sm:h-2 rounded-full bg-white/30 overflow-hidden cursor-pointer hover:bg-white/50 transition"
+              className="flex-1 h-1.5 sm:h-2 rounded-full bg-[#FFF2DC]/30 overflow-hidden cursor-pointer hover:bg-[#FFF2DC]/50 transition"
             >
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   idx < currentIndex
-                    ? 'w-full bg-[#FFD23F]'
+                    ? 'w-full bg-[#F6B45F]'
                     : idx === currentIndex
-                    ? 'w-full bg-white'
+                    ? 'w-full bg-[#FFF2DC]'
                     : 'w-0'
                 }`}
               />
@@ -255,7 +255,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
 
       {/* Discreet Bottom Control Bar */}
       <div className="absolute bottom-3 sm:bottom-5 inset-x-0 z-30 flex justify-center px-3 pointer-events-none">
-        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 bg-slate-900/80 backdrop-blur-md text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-full shadow-2xl border border-white/15">
+        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 bg-[#17264F]/90 backdrop-blur-md text-[#FFF2DC] px-3 py-1.5 sm:px-4 sm:py-2 rounded-full shadow-2xl border border-[#F6B45F]/35">
           <button
             type="button"
             onClick={goPrev}
@@ -351,10 +351,10 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
 
       {/* Slide Overview Drawer */}
       {showOverview && (
-        <div className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="paper-card rounded-3xl p-5 sm:p-6 w-full max-w-lg max-h-[80vh] flex flex-col">
+        <div className="fixed inset-0 z-40 bg-[#0B142E]/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="toy-paper-label rounded-3xl p-5 sm:p-6 w-full max-w-lg max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-display font-bold text-xl text-slate-900">Daftar Slide</h3>
+              <h3 className="font-display font-bold text-xl text-[#17264F]">Daftar Slide</h3>
               <button
                 type="button"
                 onClick={() => setShowOverview(false)}
